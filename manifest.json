@@ -1,0 +1,10 @@
+{
+	"id": "floating-screen-preview",
+	"name": "Floating Screen Preview",
+	"version": "1.0.0",
+	"minAppVersion": "1.5.0",
+	"description": "Shows a floating preview image for the active note from frontmatter or a code block.",
+	"author": "Bogdan Nasikovsky",
+	"authorUrl": "https://github.com/bogdan808",
+	"isDesktopOnly": false
+}

@@ -1,0 +1,30 @@
+/* Дополнительные стили поверх инлайновых правил плагина */
+.fsp-overlay__img {
+	vertical-align: bottom;
+}
+
+.fsp-hover-preview__img {
+	vertical-align: bottom;
+}
+
+body.fsp-hide-native-tooltip .tooltip,
+body.fsp-hide-native-tooltip .popover {
+	display: none !important;
+}
+
+.fsp-modal .fsp-modal__wrap {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	max-width: 92vw;
+	max-height: 88vh;
+	margin: 0 auto;
+}
+
+.fsp-modal .fsp-modal__img {
+	max-width: 92vw;
+	max-height: 88vh;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}

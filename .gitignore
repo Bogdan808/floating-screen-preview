@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log*
+
+.DS_Store
+
+*.map
+*.tsbuildinfo
+
+.obsidian/
+.trash/
+

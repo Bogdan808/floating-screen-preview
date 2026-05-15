@@ -1,0 +1,39 @@
+{
+	"name": "obsidian-floating-screen-preview",
+	"version": "1.0.0",
+	"description": "Floating screen preview overlay for Obsidian notes",
+	"main": "main.js",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
+	},
+	"keywords": [
+		"obsidian",
+		"obsidian-plugin",
+		"preview",
+		"image-preview",
+		"floating-preview"
+	],
+	"author": {
+		"name": "Bogdan Nasikovsky",
+		"email": "b.nasikovsky@gmail.com",
+		"url": "https://github.com/bogdan808"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/bogdan808/floating-screen-preview.git"
+	},
+	"bugs": {
+		"url": "https://github.com/bogdan808/floating-screen-preview/issues"
+	},
+	"homepage": "https://github.com/bogdan808/floating-screen-preview#readme",
+	"devDependencies": {
+		"@types/node": "^20.14.0",
+		"builtin-modules": "3.3.0",
+		"esbuild": "^0.28.0",
+		"obsidian": "latest",
+		"tslib": "2.6.3",
+		"typescript": "5.4.5"
+	}
+}
