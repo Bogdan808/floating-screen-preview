@@ -239,6 +239,17 @@ function frontmatterImageRef(frontmatter, keys) {
   }
   return null;
 }
+function frontmatterDisplayTitle(frontmatter) {
+  if (!frontmatter) return null;
+  const v = frontmatter.title;
+  if (v === void 0 || v === null) return null;
+  if (typeof v === "string") {
+    const t = stripQuotes(v.trim());
+    return t.length > 0 ? t : null;
+  }
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return null;
+}
 var ImagePreviewModal = class extends import_obsidian2.Modal {
   constructor(app, src, alt) {
     super(app);
@@ -269,6 +280,7 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     this.overlayImg = null;
     this.currentImageFile = null;
     this.hoverPreviewRoot = null;
+    this.hoverPreviewTitle = null;
     this.hoverPreviewImg = null;
     this.hoverSourceEl = null;
     this.hoverAttributeRestores = [];
@@ -399,20 +411,26 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     el.style.position = "fixed";
     el.style.zIndex = String(Math.max(s.zIndex + 1, 1e5));
     el.style.maxWidth = `${s.previewMaxWidthPx}px`;
-    el.style.maxHeight = `${s.previewMaxHeightPx}px`;
-    el.style.borderRadius = `${s.borderRadiusPx}px`;
-    el.style.overflow = "hidden";
+    el.style.flexDirection = "column";
+    el.style.alignItems = "center";
+    el.style.gap = "8px";
+    el.style.background = "transparent";
+    el.style.border = "none";
+    el.style.borderRadius = "0";
+    el.style.overflow = "visible";
     el.style.pointerEvents = "none";
-    el.style.lineHeight = "0";
-    el.style.boxShadow = s.shadow ? "0 6px 24px rgba(0,0,0,0.35)" : "none";
+    el.style.boxShadow = "none";
     const im = this.hoverPreviewImg;
-    im.style.width = "100%";
+    im.style.width = "auto";
+    im.style.alignSelf = "center";
     im.style.height = "auto";
     im.style.maxWidth = `${s.previewMaxWidthPx}px`;
     im.style.maxHeight = `${s.previewMaxHeightPx}px`;
     im.style.objectFit = "contain";
     im.style.display = "block";
     im.style.border = "none";
+    im.style.borderRadius = `${s.borderRadiusPx}px`;
+    im.style.boxShadow = s.shadow ? "0 6px 24px rgba(0,0,0,0.35)" : "none";
   }
   async refreshOverlay() {
     this.ensureOverlay();
@@ -485,14 +503,19 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     root.id = "floating-screen-preview-hover";
     root.className = "fsp-hover-preview";
     root.setAttribute("aria-hidden", "true");
+    const title = document.createElement("div");
+    title.className = "fsp-hover-preview__title";
+    title.style.display = "none";
     const img = document.createElement("img");
     img.className = "fsp-hover-preview__img";
     img.alt = "";
     img.decoding = "async";
+    root.appendChild(title);
     root.appendChild(img);
     document.body.appendChild(root);
     root.style.display = "none";
     this.hoverPreviewRoot = root;
+    this.hoverPreviewTitle = title;
     this.hoverPreviewImg = img;
     this.applyHoverPreviewStyles();
   }
@@ -503,6 +526,7 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
       this.hoverPreviewRoot.parentNode.removeChild(this.hoverPreviewRoot);
     }
     this.hoverPreviewRoot = null;
+    this.hoverPreviewTitle = null;
     this.hoverPreviewImg = null;
     this.hoverSourceEl = null;
   }
@@ -585,7 +609,26 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     const src = this.app.vault.getResourcePath(imageFile);
     this.hoverPreviewImg.src = src;
     this.hoverPreviewImg.alt = imageFile.basename;
-    this.hoverPreviewRoot.style.display = "block";
+    this.hoverPreviewImg.addEventListener(
+      "load",
+      () => {
+        if (token !== this.hoverToken || source !== this.hoverSourceEl) return;
+        this.positionHoverPreview(evt);
+      },
+      { once: true }
+    );
+    const cache = this.app.metadataCache.getFileCache(file);
+    const displayTitle = frontmatterDisplayTitle(cache?.frontmatter);
+    if (this.hoverPreviewTitle) {
+      if (displayTitle) {
+        this.hoverPreviewTitle.textContent = displayTitle;
+        this.hoverPreviewTitle.style.display = "block";
+      } else {
+        this.hoverPreviewTitle.textContent = "";
+        this.hoverPreviewTitle.style.display = "none";
+      }
+    }
+    this.hoverPreviewRoot.style.display = "flex";
     this.positionHoverPreview(evt);
   }
   handleExplorerMouseOut(evt) {
@@ -607,6 +650,35 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     if (this.hoverPreviewImg) {
       this.hoverPreviewImg.removeAttribute("src");
       this.hoverPreviewImg.alt = "";
+      this.hoverPreviewImg.style.order = "";
+    }
+    if (this.hoverPreviewTitle) {
+      this.hoverPreviewTitle.textContent = "";
+      this.hoverPreviewTitle.style.display = "none";
+      this.hoverPreviewTitle.style.order = "";
+    }
+  }
+  /**
+   * Заголовок сверху от скрина, если превью в основном ниже курсора; снизу — если
+   * превью сдвинули вверх (не помещается по вертикали), чтобы подпись оставалась ближе к строке файла.
+   */
+  applyHoverTitlePlacement(clientY) {
+    if (!this.hoverPreviewRoot || !this.hoverPreviewImg) return;
+    const titleEl = this.hoverPreviewTitle;
+    const titleVisible = !!titleEl && titleEl.style.display !== "none" && (titleEl.textContent?.length ?? 0) > 0;
+    if (!titleVisible || !titleEl) {
+      this.hoverPreviewImg.style.order = "";
+      return;
+    }
+    const rect = this.hoverPreviewRoot.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const titleBelow = midY < clientY;
+    if (titleBelow) {
+      titleEl.style.order = "2";
+      this.hoverPreviewImg.style.order = "1";
+    } else {
+      titleEl.style.order = "1";
+      this.hoverPreviewImg.style.order = "2";
     }
   }
   positionHoverPreview(evt) {
@@ -614,7 +686,10 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
       return;
     }
     const pad = 14;
-    const rect = this.hoverPreviewRoot.getBoundingClientRect();
+    const root = this.hoverPreviewRoot;
+    root.style.left = `${evt.clientX + pad}px`;
+    root.style.top = `${evt.clientY + pad}px`;
+    const rect = root.getBoundingClientRect();
     let left = evt.clientX + pad;
     let top = evt.clientY + pad;
     if (left + rect.width + pad > window.innerWidth) {
@@ -623,8 +698,17 @@ var FloatingScreenPreviewPlugin = class extends import_obsidian2.Plugin {
     if (top + rect.height + pad > window.innerHeight) {
       top = evt.clientY - rect.height - pad;
     }
-    this.hoverPreviewRoot.style.left = `${Math.max(pad, left)}px`;
-    this.hoverPreviewRoot.style.top = `${Math.max(pad, top)}px`;
+    left = Math.max(pad, left);
+    top = Math.max(pad, top);
+    if (left + rect.width + pad > window.innerWidth) {
+      left = Math.max(pad, window.innerWidth - rect.width - pad);
+    }
+    if (top + rect.height + pad > window.innerHeight) {
+      top = Math.max(pad, window.innerHeight - rect.height - pad);
+    }
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
+    this.applyHoverTitlePlacement(evt.clientY);
   }
   isRightSidebarOpen() {
     const workspace = this.app.workspace;

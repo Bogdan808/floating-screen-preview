@@ -3,6 +3,31 @@
 	vertical-align: bottom;
 }
 
+.fsp-hover-preview {
+	/* контейнер без заливки; тень только у изображения (инлайн в main.ts) */
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+
+.fsp-hover-preview__title {
+	align-self: center;
+	width: fit-content;
+	max-width: 100%;
+	box-sizing: border-box;
+	text-align: center;
+	font-size: var(--font-ui-small);
+	font-weight: 700;
+	color: #111111;
+	line-height: 1.35;
+	word-break: break-word;
+	padding: 8px 16px;
+	border-radius: 9999px;
+	background: #ffffff;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
 .fsp-hover-preview__img {
 	vertical-align: bottom;
 }
